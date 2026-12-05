@@ -23,5 +23,14 @@ The editor reads the source and assigns the status. For example, if a draft give
 3. Choose a review status. Use **Edit claim** to update it after checking the source.
 
 Claims are saved in the browser you use. Keep a separate copy of important research.
+## Project files
 
+- [`index.html`](index.html) contains the browser tool.
+- [`FACT_CHECKING_GUIDE.md`](FACT_CHECKING_GUIDE.md) walks through checking and correcting a claim using a public source.
+
+## Contributing
+
+Try the tool with a claim from a documentary script. If a step is unclear or something breaks, describe what you tried, what you expected, and what happened in [GitHub Issues](https://github.com/Olihum8/-script-source-checker/issues).
+
+If you have a new worked example or an improvement to the guide or tool, open a pull request. Use public sources or fictional examples in anything you post.
 [MIT](LICENSE)

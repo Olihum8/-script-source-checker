@@ -103,7 +103,8 @@
       <a target="_blank" rel="noopener noreferrer">Open source (new tab)</a>
       <p class="note"></p>
       <div class="actions">
-        <button type="button">Edit claim</button>
+        <button class="edit-claim" type="button">Edit claim</button>
+        <button class="remove-claim" type="button">Remove claim</button>
       </div>
     </article>
   </template>
@@ -124,7 +125,7 @@
     const claimList = document.querySelector('#claims');
     const claimTemplate = document.querySelector('#claim-template');
     const claims = loadClaims();
-    let editingIndex = null;
+    let editingClaim = null;
 
     function loadClaims() {
       try {
@@ -153,7 +154,7 @@
       claimList.replaceChildren();
       emptyMessage.hidden = claims.length > 0;
 
-      claims.forEach((record, index) => {
+      claims.forEach((record) => {
         const card = claimTemplate.content.cloneNode(true);
         card.querySelector('h3').textContent = record.claim;
         card.querySelector('.status').textContent = record.status;
@@ -167,14 +168,14 @@
         note.textContent = record.note;
         note.hidden = !record.note;
 
-        card.querySelector('button').addEventListener('click', () => editClaim(index));
+        card.querySelector('.edit-claim').addEventListener('click', () => editClaim(record));
+        card.querySelector('.remove-claim').addEventListener('click', () => removeClaim(record));
         claimList.append(card);
       });
     }
 
-    function editClaim(index) {
-      const record = claims[index];
-      editingIndex = index;
+    function editClaim(record) {
+      editingClaim = record;
       claimField.value = record.claim;
       sourceField.value = record.source;
       noteField.value = record.note;
@@ -186,8 +187,20 @@
       claimField.focus();
     }
 
+    function removeClaim(record) {
+      if (!window.confirm('Remove this saved claim?')) return;
+
+      claims.splice(claims.indexOf(record), 1);
+      saveClaims();
+      renderClaims();
+
+      if (editingClaim === record) resetForm();
+      claimField.focus();
+      feedback.textContent = 'Claim removed.';
+    }
+
     function resetForm() {
-      editingIndex = null;
+      editingClaim = null;
       form.reset();
       formTitle.textContent = 'Add a claim';
       saveButton.textContent = 'Add claim';
@@ -215,10 +228,10 @@
         note: noteField.value.trim(),
         status: statusField.value,
       };
-      if (editingIndex === null) {
+      if (editingClaim === null) {
         claims.push(record);
       } else {
-        claims[editingIndex] = record;
+        Object.assign(editingClaim, record);
       }
 
       saveClaims();

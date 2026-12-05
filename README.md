@@ -14,14 +14,14 @@ When a script goes through several drafts, it's easy to lose track of where a da
 
 The editor reads the source and assigns the status. For example, if a draft gives an exact date and the source confirms only the month, the editor can flag the line for correction before recording.
 
-## Project status
+## Try the prototype
 
-This repository is at the planning stage. It currently contains this README and the MIT license. The first milestone is a browser prototype and a short walkthrough that shows how to review one sample claim.
+[Open Script Source Checker](https://olihum8.github.io/-script-source-checker/)
 
-## Feedback
+1. Paste one claim from your script.
+2. Add the source URL and a page number, timestamp, or note so you can find the evidence again.
+3. Choose a review status. Use **Edit claim** to update it after checking the source.
 
-If you fact-check scripts, open a GitHub Issue to describe one part of your review process that could be easier.
-
-## License
+Claims are saved in the browser you use. Keep a separate copy of important research.
 
 [MIT](LICENSE)

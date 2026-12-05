@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Script Source Checker</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 17px/1.55 system-ui, sans-serif;
+      color: #192330;
+      background: #f4f6fa;
+    }
+    * { box-sizing: border-box; }
+    main { max-width: 48rem; margin: auto; padding: clamp(1rem, 5vw, 3rem); }
+    h1, h2, h3 { line-height: 1.2; margin: 0; }
+    h1 { font-size: clamp(2rem, 6vw, 3rem); }
+    h3 { overflow-wrap: anywhere; white-space: pre-wrap; }
+    p { margin: 0.65rem 0; }
+    form, article {
+      display: grid;
+      gap: 0.85rem;
+      padding: clamp(1rem, 4vw, 1.5rem);
+      margin: 1rem 0;
+      background: #fff;
+      border: 1px solid #c8d2df;
+      border-radius: 0.65rem;
+    }
+    label { display: grid; gap: 0.3rem; font-weight: 600; }
+    input, textarea, select, button { font: inherit; }
+    input, textarea, select {
+      width: 100%;
+      min-height: 2.75rem;
+      padding: 0.5rem 0.65rem;
+      color: inherit;
+      background: #fff;
+      border: 1px solid #79899c;
+      border-radius: 0.4rem;
+    }
+    textarea { resize: vertical; }
+    button {
+      min-height: 2.75rem;
+      padding: 0.45rem 0.85rem;
+      color: #174571;
+      background: #ecf3fb;
+      border: 1px solid #829abc;
+      border-radius: 0.4rem;
+      cursor: pointer;
+    }
+    button[type="submit"] { color: #fff; background: #174571; border-color: #174571; }
+    a { color: #174571; }
+    :focus-visible { outline: 3px solid #a74400; outline-offset: 3px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .status { font-weight: 600; }
+    #storage-warning { color: #8a2b15; }
+    #feedback { min-height: 1.55em; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Script Source Checker</h1>
+    <p>Record each claim from your script and track the evidence you checked.</p>
+    <p>Claims are stored in this browser. Keep a separate copy of important research.</p>
+    <p id="storage-warning" role="alert" hidden></p>
+
+    <form id="claim-form" aria-labelledby="form-title">
+      <h2 id="form-title">Add a claim</h2>
+      <label>Claim from your script
+        <textarea id="claim" rows="3" required></textarea>
+      </label>
+      <label>Source URL (optional)
+        <input id="source" type="url" pattern="https?://.+" placeholder="https://example.org/source" title="Enter a URL starting with https:// or http://">
+      </label>
+      <label>Page, timestamp, or source note (optional)
+        <textarea id="note" rows="2"></textarea>
+      </label>
+      <label>Review status
+        <select id="status">
+          <option>Needs review</option>
+          <option>Supported by source</option>
+          <option>Needs correction</option>
+        </select>
+      </label>
+      <div class="actions">
+        <button id="save" type="submit">Add claim</button>
+        <button id="cancel" type="button" hidden>Cancel edit</button>
+      </div>
+    </form>
+    <p id="feedback" role="status"></p>
+
+    <section aria-labelledby="saved-title">
+      <h2 id="saved-title">Saved claims</h2>
+      <p id="empty">Add a claim to begin.</p>
+      <div id="claims"></div>
+    </section>
+  </main>
+
+  <template id="claim-template">
+    <article>
+      <h3></h3>
+      <div class="status"></div>
+      <a target="_blank" rel="noopener noreferrer">Open source (new tab)</a>
+      <p class="note"></p>
+      <div class="actions">
+        <button type="button">Edit claim</button>
+      </div>
+    </article>
+  </template>
+
+  <script>
+    const storageKey = 'script-source-checker.claims.v1';
+    const form = document.querySelector('#claim-form');
+    const formTitle = document.querySelector('#form-title');
+    const claimField = document.querySelector('#claim');
+    const sourceField = document.querySelector('#source');
+    const noteField = document.querySelector('#note');
+    const statusField = document.querySelector('#status');
+    const saveButton = document.querySelector('#save');
+    const cancelButton = document.querySelector('#cancel');
+    const storageWarning = document.querySelector('#storage-warning');
+    const feedback = document.querySelector('#feedback');
+    const emptyMessage = document.querySelector('#empty');
+    const claimList = document.querySelector('#claims');
+    const claimTemplate = document.querySelector('#claim-template');
+    const claims = loadClaims();
+    let editingIndex = null;
+
+    function loadClaims() {
+      try {
+        return JSON.parse(localStorage.getItem(storageKey)) ?? [];
+      } catch {
+        showStorageWarning();
+        return [];
+      }
+    }
+
+    function showStorageWarning() {
+      storageWarning.textContent = 'Browser storage is unavailable. Your changes may be lost when you close or reload this page.';
+      storageWarning.hidden = false;
+    }
+
+    function saveClaims() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(claims));
+        storageWarning.hidden = true;
+      } catch {
+        showStorageWarning();
+      }
+    }
+
+    function renderClaims() {
+      claimList.replaceChildren();
+      emptyMessage.hidden = claims.length > 0;
+
+      claims.forEach((record, index) => {
+        const card = claimTemplate.content.cloneNode(true);
+        card.querySelector('h3').textContent = record.claim;
+        card.querySelector('.status').textContent = record.status;
+
+        const sourceLink = card.querySelector('a');
+        const hasSourceUrl = /^https?:\/\//.test(record.source);
+        sourceLink.hidden = !hasSourceUrl;
+        if (hasSourceUrl) sourceLink.href = record.source;
+
+        const note = card.querySelector('.note');
+        note.textContent = record.note;
+        note.hidden = !record.note;
+
+        card.querySelector('button').addEventListener('click', () => editClaim(index));
+        claimList.append(card);
+      });
+    }
+
+    function editClaim(index) {
+      const record = claims[index];
+      editingIndex = index;
+      claimField.value = record.claim;
+      sourceField.value = record.source;
+      noteField.value = record.note;
+      statusField.value = record.status;
+      feedback.textContent = '';
+      formTitle.textContent = 'Edit a claim';
+      saveButton.textContent = 'Save changes';
+      cancelButton.hidden = false;
+      claimField.focus();
+    }
+
+    function resetForm() {
+      editingIndex = null;
+      form.reset();
+      formTitle.textContent = 'Add a claim';
+      saveButton.textContent = 'Add claim';
+      cancelButton.hidden = true;
+      claimField.focus();
+    }
+
+    cancelButton.addEventListener('click', () => {
+      resetForm();
+      feedback.textContent = 'Edit canceled.';
+    });
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const claim = claimField.value.trim();
+      if (!claim) {
+        claimField.focus();
+        feedback.textContent = 'Enter the claim you want to check.';
+        return;
+      }
+
+      const record = {
+        claim,
+        source: sourceField.value.trim(),
+        note: noteField.value.trim(),
+        status: statusField.value,
+      };
+      if (editingIndex === null) {
+        claims.push(record);
+      } else {
+        claims[editingIndex] = record;
+      }
+
+      saveClaims();
+      renderClaims();
+      resetForm();
+      feedback.textContent = 'Claim saved.';
+    });
+
+    renderClaims();
+  </script>
+</body>
+</html>
